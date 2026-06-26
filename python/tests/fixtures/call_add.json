@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "entry": "main",
+  "functions": [
+    {
+      "name": "add",
+      "arity": 2,
+      "numLocals": 2,
+      "localNames": ["a", "b"],
+      "instrs": [
+        { "op": "LOAD_LOCAL", "operand": 0 },
+        { "op": "LOAD_LOCAL", "operand": 1 },
+        { "op": "ADD" },
+        { "op": "RET" }
+      ]
+    },
+    {
+      "name": "main",
+      "arity": 0,
+      "numLocals": 0,
+      "localNames": [],
+      "instrs": [
+        { "op": "PUSH_CONST", "operand": 7 },
+        { "op": "PUSH_CONST", "operand": 9 },
+        { "op": "CALL", "operand": "add" },
+        { "op": "PRINT" },
+        { "op": "HALT" }
+      ]
+    }
+  ]
+}

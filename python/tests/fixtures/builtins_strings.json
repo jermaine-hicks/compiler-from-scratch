@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "entry": "main",
+  "functions": [
+    {
+      "name": "main",
+      "arity": 0,
+      "numLocals": 1,
+      "localNames": ["greeting"],
+      "instrs": [
+        { "op": "PUSH_CONST", "operand": "hello, " },
+        { "op": "PUSH_CONST", "operand": "world" },
+        { "op": "CALL_BUILTIN", "operand": "concat" },
+        { "op": "STORE_LOCAL", "operand": 0 },
+        { "op": "LOAD_LOCAL", "operand": 0 },
+        { "op": "PRINT" },
+        { "op": "LOAD_LOCAL", "operand": 0 },
+        { "op": "CALL_BUILTIN", "operand": "len" },
+        { "op": "PRINT" },
+        { "op": "PUSH_CONST", "operand": -42 },
+        { "op": "CALL_BUILTIN", "operand": "abs" },
+        { "op": "CALL_BUILTIN", "operand": "str" },
+        { "op": "PRINT" },
+        { "op": "HALT" }
+      ]
+    }
+  ]
+}

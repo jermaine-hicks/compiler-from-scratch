@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "entry": "main",
+  "functions": [
+    {
+      "name": "main",
+      "arity": 0,
+      "numLocals": 2,
+      "localNames": ["sum", "i"],
+      "instrs": [
+        { "op": "PUSH_CONST", "operand": 0 },
+        { "op": "STORE_LOCAL", "operand": 0 },
+        { "op": "PUSH_CONST", "operand": 1 },
+        { "op": "STORE_LOCAL", "operand": 1 },
+        { "op": "LOAD_LOCAL", "operand": 1 },
+        { "op": "PUSH_CONST", "operand": 5 },
+        { "op": "LTE" },
+        { "op": "JUMP_IF_FALSE", "operand": 17 },
+        { "op": "LOAD_LOCAL", "operand": 0 },
+        { "op": "LOAD_LOCAL", "operand": 1 },
+        { "op": "ADD" },
+        { "op": "STORE_LOCAL", "operand": 0 },
+        { "op": "LOAD_LOCAL", "operand": 1 },
+        { "op": "PUSH_CONST", "operand": 1 },
+        { "op": "ADD" },
+        { "op": "STORE_LOCAL", "operand": 1 },
+        { "op": "JUMP", "operand": 4 },
+        { "op": "LOAD_LOCAL", "operand": 0 },
+        { "op": "PRINT" },
+        { "op": "HALT" }
+      ]
+    }
+  ]
+}

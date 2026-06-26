@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "entry": "main",
+  "functions": [
+    {
+      "name": "main",
+      "arity": 0,
+      "numLocals": 0,
+      "localNames": [],
+      "instrs": [
+        { "op": "PUSH_CONST", "operand": 1 },
+        { "op": "PUSH_CONST", "operand": 2 },
+        { "op": "PUSH_CONST", "operand": 3 },
+        { "op": "MUL" },
+        { "op": "ADD" },
+        { "op": "PRINT" },
+        { "op": "HALT" }
+      ]
+    }
+  ]
+}
