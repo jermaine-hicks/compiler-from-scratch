@@ -57,7 +57,9 @@ def _parse_instr(raw: dict[str, Any], fn_name: str, idx: int) -> Instr:
         ) from exc
 
     operand = raw.get("operand")
-    if op in OPS_WITH_OPERAND and operand is None:
+    # Distinguish an explicit JSON null operand (valid for PUSH_CONST, which
+    # encodes a `void` value) from a missing operand key.
+    if op in OPS_WITH_OPERAND and "operand" not in raw:
         raise BytecodeError(
             f"{fn_name}[{idx}]: opcode {op.value} requires an operand"
         )
