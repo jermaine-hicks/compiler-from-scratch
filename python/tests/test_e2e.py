@@ -26,20 +26,52 @@ TS_DIR = os.path.join(REPO_ROOT, "ts")
 EXAMPLES_DIR = os.path.join(REPO_ROOT, "examples")
 
 
+CLI_JS = os.path.join(TS_DIR, "dist", "src", "cli.js")
+
+_built = False
+
+
 def _node() -> str | None:
     return shutil.which("node")
+
+
+def _npx() -> str | None:
+    # On Windows npm ships npx.cmd; shutil.which finds the right one.
+    return shutil.which("npx") or shutil.which("npx.cmd")
+
+
+def _ensure_built() -> None:
+    """Compile the TS project to dist/ once per test session.
+
+    The CLI source imports siblings with `.js` specifiers (the TS+ESM
+    convention), which Node's type-stripping does not resolve, so we run the
+    real `tsc` build and execute the emitted JavaScript instead.
+    """
+    global _built
+    if _built:
+        return
+    npx = _npx()
+    assert npx is not None, "npx not found on PATH"
+    proc = subprocess.run(
+        [npx, "tsc", "-p", "tsconfig.json"],
+        capture_output=True,
+        text=True,
+        cwd=TS_DIR,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"tsc build failed ({proc.returncode}): "
+            f"{proc.stdout.strip()}\n{proc.stderr.strip()}"
+        )
+    _built = True
 
 
 def compile_file(path: str) -> str:
     node = _node()
     assert node is not None, "node not found on PATH"
+    _ensure_built()
     proc = subprocess.run(
-        [
-            node,
-            "--experimental-strip-types",
-            os.path.join("src", "cli.ts"),
-            path,
-        ],
+        [node, CLI_JS, path],
         capture_output=True,
         text=True,
         cwd=TS_DIR,
