@@ -1,0 +1,33 @@
+{
+  "name": "compiler-from-scratch",
+  "version": "1.0.0",
+  "description": "A small typed imperative language: lexer -> parser -> typechecker -> bytecode codegen, emitted as JSON consumed by a Python VM.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "compile": "node --experimental-strip-types src/cli.ts"
+  },
+  "bin": {
+    "minic": "./src/cli.ts"
+  },
+  "keywords": [
+    "compiler",
+    "bytecode",
+    "vm",
+    "lexer",
+    "parser"
+  ],
+  "author": "patrick-Karungari",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.20.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8"
+  }
+}
