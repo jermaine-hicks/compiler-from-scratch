@@ -1,5 +1,5 @@
 /**
- * Bytecode code generator for MiniC  ***STUB ON `main`***.
+ * Bytecode code generator for MiniC  ***REFERENCE SOLUTION***.
  *
  * =====================================================================
  *  THIS FILE IS THE CORE EXERCISE.
@@ -9,8 +9,9 @@
  *  design), while `npm run typecheck` still PASSES because the types and
  *  signatures are all correct.
  *
- *  The complete reference implementation lives on the `solution` branch,
- *  where `npm test` and the full Python end-to-end suite pass.
+ *  This (the `solution` branch) contains the complete reference
+ *  implementation, where `npm test` and the full Python end-to-end suite
+ *  pass.
  *
  *  See TASK.md for the full specification and acceptance criteria.
  * =====================================================================
@@ -28,10 +29,9 @@
  *   - User calls emit CALL; builtins emit CALL_BUILTIN.
  *   - Every function ends with a RET; `main` ends with HALT.
  *
- * Implementers: replace each `throw new NotImplemented(...)` with real emit
- * logic. The helper `emit`, `here`, and `patchJump` scaffolding is provided so
- * you can focus on the lowering rules. Read the bytecode contract in
- * `bytecode.ts` and the VM in `python/vm/`.
+ * The `emit`, `here`, and `patchJump` helpers on FnContext keep the lowering
+ * rules concise. Read the bytecode contract in `bytecode.ts` and the VM in
+ * `python/vm/`.
  */
 
 import type {
@@ -146,90 +146,162 @@ export class CodeGenerator {
   private genFunction(fn: FnDecl): BytecodeFunction {
     const ctx = new FnContext(fn.name, fn.params.length);
     for (const p of fn.params) ctx.declareLocal(p.name);
-    // STUB: emit the body (via genBlock), then a trailing RET. The reference
-    // solution lowers `fn.body` here and appends a `push null; RET` for the
-    // implicit return of void functions.
     this.genBlock(ctx, fn.body);
-    throw new NotImplemented(`function '${fn.name}' body`);
+    // A void function (or any function that falls off the end) needs a return
+    // value so the VM always has something to pop. Push null then RET.
+    ctx.emit(Op.PUSH_CONST, null);
+    ctx.emit(Op.RET);
+    return ctx.finish();
   }
 
   private genMain(program: Program): BytecodeFunction {
     const ctx = new FnContext("main", 0);
-    // STUB: emit each top-level statement (via genStmt), then HALT.
     for (const stmt of program.main) this.genStmt(ctx, stmt);
-    throw new NotImplemented("main body");
+    ctx.emit(Op.HALT);
+    return ctx.finish();
   }
 
   // ---- statements ---------------------------------------------------------
 
   private genStmt(ctx: FnContext, stmt: Stmt): void {
-    // The reference solution dispatches on `stmt.kind`; on `main` every arm is
-    // a stub. `ctx`/`genExpr` are referenced so the scaffolding typechecks.
-    void ctx;
-    void this.genExpr;
     switch (stmt.kind) {
-      case "LetStmt":
-        // STUB: gen init expr, declare slot, STORE_LOCAL.
-        throw new NotImplemented("LetStmt");
-      case "ExprStmt":
-        // STUB: gen expr then POP its result.
-        throw new NotImplemented("ExprStmt");
-      case "IfStmt":
-        // STUB: cond; JUMP_IF_FALSE over then; optional else; patch jumps.
-        throw new NotImplemented("IfStmt");
-      case "WhileStmt":
-        // STUB: loop-top; cond; JUMP_IF_FALSE exit; body; JUMP top; patch.
-        throw new NotImplemented("WhileStmt");
-      case "ReturnStmt":
-        // STUB: gen value (or push null), then RET.
-        throw new NotImplemented("ReturnStmt");
-      case "PrintStmt":
-        // STUB: gen value, then PRINT.
-        throw new NotImplemented("PrintStmt");
-      case "Block":
-        // STUB: gen each statement in order.
-        throw new NotImplemented("Block");
+      case "LetStmt": {
+        // Evaluate the initializer, then store it into the binding's slot.
+        this.genExpr(ctx, stmt.init);
+        const slot = ctx.declareLocal(stmt.name);
+        ctx.emit(Op.STORE_LOCAL, slot, stmt.pos.line);
+        return;
+      }
+      case "ExprStmt": {
+        // An expression used for its effect: evaluate then discard its value.
+        this.genExpr(ctx, stmt.expr);
+        ctx.emit(Op.POP, undefined, stmt.pos.line);
+        return;
+      }
+      case "IfStmt": {
+        this.genExpr(ctx, stmt.cond);
+        const jumpToElse = ctx.emit(Op.JUMP_IF_FALSE, 0, stmt.pos.line);
+        this.genBlock(ctx, stmt.then);
+        if (stmt.else_) {
+          // Skip over the else-branch once the then-branch has run.
+          const jumpOverElse = ctx.emit(Op.JUMP, 0, stmt.pos.line);
+          ctx.patchJump(jumpToElse, ctx.here());
+          this.genBlock(ctx, stmt.else_);
+          ctx.patchJump(jumpOverElse, ctx.here());
+        } else {
+          ctx.patchJump(jumpToElse, ctx.here());
+        }
+        return;
+      }
+      case "WhileStmt": {
+        const loopTop = ctx.here();
+        this.genExpr(ctx, stmt.cond);
+        const jumpExit = ctx.emit(Op.JUMP_IF_FALSE, 0, stmt.pos.line);
+        this.genBlock(ctx, stmt.body);
+        ctx.emit(Op.JUMP, loopTop, stmt.pos.line);
+        ctx.patchJump(jumpExit, ctx.here());
+        return;
+      }
+      case "ReturnStmt": {
+        if (stmt.value) {
+          this.genExpr(ctx, stmt.value);
+        } else {
+          ctx.emit(Op.PUSH_CONST, null, stmt.pos.line);
+        }
+        ctx.emit(Op.RET, undefined, stmt.pos.line);
+        return;
+      }
+      case "PrintStmt": {
+        this.genExpr(ctx, stmt.value);
+        ctx.emit(Op.PRINT, undefined, stmt.pos.line);
+        return;
+      }
+      case "Block": {
+        this.genBlock(ctx, stmt);
+        return;
+      }
     }
   }
 
   private genBlock(ctx: FnContext, block: Block): void {
-    // STUB: the reference solution emits each statement in order.
     for (const s of block.stmts) this.genStmt(ctx, s);
-    throw new NotImplemented("Block");
   }
 
   // ---- expressions --------------------------------------------------------
 
   /** Emit code that pushes the value of `expr` onto the stack. */
   private genExpr(ctx: FnContext, expr: Expr): void {
-    // `ctx` and `binaryOpcode`/`isBuiltin` are referenced by the reference
-    // solution; the stub keeps them live so the scaffolding typechecks.
-    void ctx;
-    void this.binaryOpcode;
-    void this.isBuiltin;
     switch (expr.kind) {
       case "IntLiteral":
       case "BoolLiteral":
       case "StringLiteral":
-        // STUB: PUSH_CONST the literal value.
-        throw new NotImplemented("literal");
+        ctx.emit(Op.PUSH_CONST, expr.value, expr.pos.line);
+        return;
       case "Identifier":
-        // STUB: LOAD_LOCAL slotOf(name).
-        throw new NotImplemented("Identifier");
-      case "Assign":
-        // STUB: gen value; DUP (expression result); STORE_LOCAL slot.
-        throw new NotImplemented("Assign");
-      case "Unary":
-        // STUB: gen operand; NEG or NOT.
-        throw new NotImplemented("Unary");
-      case "Binary":
-        // STUB: handle && / || via short-circuit jumps; otherwise gen both
-        // operands then the matching arithmetic/comparison opcode.
-        throw new NotImplemented("Binary");
-      case "Call":
-        // STUB: gen args left→right; CALL or CALL_BUILTIN by name.
-        throw new NotImplemented("Call");
+        ctx.emit(Op.LOAD_LOCAL, ctx.slotOf(expr.name), expr.pos.line);
+        return;
+      case "Assign": {
+        // `x = e` evaluates to the assigned value, so DUP it before storing.
+        this.genExpr(ctx, expr.value);
+        ctx.emit(Op.DUP, undefined, expr.pos.line);
+        ctx.emit(Op.STORE_LOCAL, ctx.slotOf(expr.name), expr.pos.line);
+        return;
+      }
+      case "Unary": {
+        this.genExpr(ctx, expr.operand);
+        ctx.emit(expr.op === "-" ? Op.NEG : Op.NOT, undefined, expr.pos.line);
+        return;
+      }
+      case "Binary": {
+        if (expr.op === "&&" || expr.op === "||") {
+          this.genLogical(ctx, expr.op, expr.left, expr.right, expr.pos.line);
+          return;
+        }
+        this.genExpr(ctx, expr.left);
+        this.genExpr(ctx, expr.right);
+        ctx.emit(this.binaryOpcode(expr.op), undefined, expr.pos.line);
+        return;
+      }
+      case "Call": {
+        for (const arg of expr.args) this.genExpr(ctx, arg);
+        ctx.emit(
+          this.isBuiltin(expr.callee) ? Op.CALL_BUILTIN : Op.CALL,
+          expr.callee,
+          expr.pos.line,
+        );
+        return;
+      }
     }
+  }
+
+  /**
+   * Short-circuit lowering for `&&` / `||`. There is no AND/OR opcode, so we
+   * leave a single bool on the stack via conditional jumps:
+   *
+   *   a && b  ≡  a ? b : false
+   *   a || b  ≡  a ? true : b
+   */
+  private genLogical(
+    ctx: FnContext,
+    op: "&&" | "||",
+    left: Expr,
+    right: Expr,
+    line: number,
+  ): void {
+    this.genExpr(ctx, left);
+    // Duplicate the left value so we can branch on it without consuming the
+    // copy we may want to keep as the result.
+    ctx.emit(Op.DUP, undefined, line);
+    if (op === "||") {
+      // If left is truthy the result is left (true); else fall through to right.
+      // JUMP_IF_FALSE jumps when false, so it skips the "discard + eval right".
+      ctx.emit(Op.NOT, undefined, line);
+    }
+    const skipRight = ctx.emit(Op.JUMP_IF_FALSE, 0, line);
+    // Reached when we must evaluate the right operand: discard the left copy.
+    ctx.emit(Op.POP, undefined, line);
+    this.genExpr(ctx, right);
+    ctx.patchJump(skipRight, ctx.here());
   }
 
   /** Map a non-logical binary operator to its opcode. */
